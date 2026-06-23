@@ -1,0 +1,15 @@
+{
+  "name": "weather-app",
+  "version": "1.0.0",
+  "description": "Feature flag weather app with Split Proxy",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node server.js"
+  },
+  "dependencies": {
+    "@splitsoftware/splitio": "^11.7.1",
+    "express": "^5.1.0",
+    "dotenv": "^16.5.0"
+  }
+}

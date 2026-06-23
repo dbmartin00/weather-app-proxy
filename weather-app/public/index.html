@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather App - Feature Flag Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+
+    /* Light mode (default) */
+    body.light-mode {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    /* Dark mode */
+    body.dark-mode {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #eee;
+    }
+
+    .timestamp {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 15px 25px;
+      border-radius: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 16px;
+      font-weight: bold;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      letter-spacing: 1px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 80px auto 0;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    body.dark-mode .container {
+      background: rgba(30, 30, 46, 0.95);
+      color: #eee;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-badge {
+      display: inline-block;
+      padding: 8px 16px;
+      border-radius: 25px;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .light-mode .mode-badge {
+      background: #667eea;
+      color: white;
+    }
+
+    .dark-mode .mode-badge {
+      background: #764ba2;
+      color: white;
+    }
+
+    .weather-main {
+      text-align: center;
+      margin: 40px 0;
+      padding: 30px;
+      background: rgba(0, 0, 0, 0.03);
+      border-radius: 15px;
+    }
+
+    body.dark-mode .weather-main {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .location {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .temperature {
+      font-size: 80px;
+      font-weight: bold;
+      margin: 20px 0;
+      line-height: 1;
+    }
+
+    .condition {
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+
+    .details {
+      font-size: 18px;
+      opacity: 0.8;
+    }
+
+    h2 {
+      margin: 40px 0 20px;
+      font-size: 24px;
+    }
+
+    .forecast {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .forecast-day {
+      background: rgba(0, 0, 0, 0.05);
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+
+    .forecast-day:hover {
+      transform: translateY(-5px);
+    }
+
+    body.dark-mode .forecast-day {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .forecast-day .day {
+      font-weight: bold;
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .forecast-day .temps {
+      font-size: 20px;
+      margin: 10px 0;
+    }
+
+    .forecast-day .condition-text {
+      margin-top: 12px;
+      font-size: 15px;
+      opacity: 0.8;
+    }
+
+    .error {
+      background: #ff4444;
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+      font-size: 20px;
+      opacity: 0.7;
+    }
+
+    @media (max-width: 600px) {
+      .forecast {
+        grid-template-columns: 1fr;
+      }
+
+      .timestamp {
+        font-size: 12px;
+        padding: 10px 15px;
+        top: 10px;
+        right: 10px;
+      }
+
+      h1 {
+        font-size: 24px;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .temperature {
+        font-size: 60px;
+      }
+    }
+  </style>
+</head>
+<body class="light-mode">
+  <div class="timestamp" id="timestamp">Loading...</div>
+
+  <div class="container">
+    <h1>
+      <span>Weather Dashboard</span>
+      <span class="mode-badge" id="mode-badge">Light Mode</span>
+    </h1>
+
+    <div id="content" class="loading">
+      Loading weather data...
+    </div>
+  </div>
+
+  <script>
+    // Weather data (same mock data as backend)
+    const WEATHER_DATA = {
+      location: 'San Francisco, CA',
+      temperature: 72,
+      condition: 'Partly Cloudy',
+      humidity: 65,
+      windSpeed: 8,
+      forecast: [
+        { day: 'Monday', high: 75, low: 58, condition: 'Sunny' },
+        { day: 'Tuesday', high: 73, low: 59, condition: 'Cloudy' },
+        { day: 'Wednesday', high: 71, low: 57, condition: 'Rain' }
+      ]
+    };
+
+    // Generate a consistent user ID for this session
+    const userId = 'browser-user-' + (sessionStorage.getItem('userId') ||
+      (() => {
+        const id = Math.random().toString(36).substr(2, 9);
+        sessionStorage.setItem('userId', id);
+        return id;
+      })());
+
+    console.log('User ID:', userId);
+
+    let currentTreatment = null;
+
+    // Update timestamp every second
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('timestamp').textContent = now.toLocaleString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }, 1000);
+
+    // Fetch treatment from server and render
+    async function fetchAndRender() {
+      try {
+        const response = await fetch(`/api/weather?userId=${userId}`);
+        const data = await response.json();
+
+        const treatment = data.uiMode;
+        const isDarkMode = treatment === 'on';
+
+        console.log('Fetched treatment:', treatment, 'isDarkMode:', isDarkMode);
+        currentTreatment = treatment;
+
+        // Apply theme
+        document.body.className = isDarkMode ? 'dark-mode' : 'light-mode';
+        document.getElementById('mode-badge').textContent =
+          isDarkMode ? '🌙 Dark Mode' : '☀️ Light Mode';
+
+        // Render weather data
+        const html = `
+          <div class="weather-main">
+            <div class="location">${WEATHER_DATA.location}</div>
+            <div class="temperature">${WEATHER_DATA.temperature}°F</div>
+            <div class="condition">${WEATHER_DATA.condition}</div>
+            <div class="details">Humidity: ${WEATHER_DATA.humidity}% | Wind: ${WEATHER_DATA.windSpeed} mph</div>
+          </div>
+
+          <h2>3-Day Forecast</h2>
+          <div class="forecast">
+            ${WEATHER_DATA.forecast.map(day => `
+              <div class="forecast-day">
+                <div class="day">${day.day}</div>
+                <div class="temps">${day.high}° / ${day.low}°</div>
+                <div class="condition-text">${day.condition}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        document.getElementById('content').innerHTML = html;
+      } catch (error) {
+        console.error('Error fetching weather:', error);
+        document.getElementById('content').innerHTML = `
+          <div class="error">
+            ⚠️ Failed to load weather data.
+          </div>
+        `;
+      }
+    }
+
+    // Initial render
+    fetchAndRender();
+
+    // Connect to SSE endpoint for real-time flag updates from server
+    const eventSource = new EventSource('/api/flag-updates');
+
+    eventSource.onopen = () => {
+      console.log('✅ SSE connection established');
+    };
+
+    eventSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.type === 'CONNECTED') {
+        console.log('✅ SSE connected at', data.timestamp);
+      } else if (data.type === 'SDK_UPDATE') {
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        console.log('🔄 SDK_UPDATE EVENT RECEIVED (via SSE)');
+        console.log('Flag:', data.flag);
+        console.log('Treatment:', data.treatment);
+        console.log('Server timestamp:', data.timestamp);
+        console.log('Browser timestamp:', new Date().toISOString());
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+        // Re-fetch treatment from server
+        fetchAndRender();
+      }
+    };
+
+    eventSource.onerror = (error) => {
+      console.error('❌ SSE connection error:', error);
+      // EventSource will automatically reconnect
+    };
+
+    // Error handling
+    window.addEventListener('error', (e) => {
+      console.error('Page error:', e);
+      document.getElementById('content').innerHTML = `
+        <div class="error">
+          ⚠️ Failed to load weather data. Check console for details.
+        </div>
+      `;
+    });
+  </script>
+</body>
+</html>
